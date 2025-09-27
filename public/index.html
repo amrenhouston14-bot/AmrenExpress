@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amren Express LLC - Trucking Management (Premium AI)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .modal { transition: opacity 0.3s ease, visibility 0.3s ease; z-index: 50; }
+        .modal:not(.is-open) { opacity: 0; visibility: hidden; }
+        .is-open { opacity: 1; visibility: visible; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+        .tab-btn.active { border-color: #4f46e5; color: #4f46e5; background-color: #eef2ff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .amren-title span { font-weight: 800; }
+        .amren-title .green { color: #078930; }
+        .amren-title .yellow { color: #FCDD09; }
+        .amren-title .red { color: #DA121A; }
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; cursor: pointer; }
+        .file-input-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+        .file-input-button { background-color: #4f46e5; color: white; padding: 8px 12px; border-radius: 5px; cursor: pointer; pointer-events: none; }
+        #file-chosen, #doc-file-chosen { margin-left: 10px; font-style: italic; color: #555; }
+        .gemini-button { background: linear-gradient(45deg, #4f46e5, #818cf8); border: none; }
+        .gemini-button:disabled { background: #9ca3af; cursor: not-allowed; }
+        #ai-report-content { white-space: pre-wrap; font-family: monospace; }
+        #auth-container, #app-container { display: none; }
+        .auth-view { display: none; }
+        .auth-view.active { display: block; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printable-content, #printable-content * { visibility: visible; }
+            #printable-content { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+            .print-controls { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="auth-container" class="min-h-screen flex items-center justify-center bg-gray-900">
+        <div class="max-w-md w-full bg-white p-8 rounded-xl shadow-2xl space-y-6">
+            <div class="text-center">
+                 <h1 class="text-3xl font-bold amren-title">
+                    <span class="green">Amren</span> <span class="yellow">Express</span> <span class="red">LLC</span>
+                </h1>
+                <p id="auth-header-text" class="mt-2 text-gray-600">Login to your account</p>
+            </div>
+            <div id="auth-error" class="hidden text-center p-3 bg-red-100 text-red-700 rounded-md"></div>
+            <form id="login-view" class="auth-view active space-y-4">
+                <input type="email" id="login-email" placeholder="Email Address" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <input type="password" id="login-password" placeholder="Password" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-md hover:bg-indigo-700 transition duration-300">Login</button>
+                <div class="text-sm text-center"><a href="#" id="show-forgot-password" class="font-medium text-indigo-600 hover:text-indigo-500">Forgot password?</a></div>
+                <div class="text-sm text-center"><p class="text-gray-600">Don't have an account? <a href="#" id="show-signup" class="font-medium text-indigo-600 hover:text-indigo-500">Sign up</a></p></div>
+            </form>
+            <form id="signup-view" class="auth-view space-y-4">
+                <input type="email" id="signup-email" placeholder="Email Address" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <input type="password" id="signup-password" placeholder="Password" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <input type="password" id="signup-confirm-password" placeholder="Confirm Password" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-md hover:bg-green-700 transition duration-300">Create Account</button>
+                <div class="text-sm text-center"><p class="text-gray-600">Already have an account? <a href="#" id="show-login" class="font-medium text-indigo-600 hover:text-indigo-500">Login</a></p></div>
+            </form>
+            <form id="forgot-password-view" class="auth-view space-y-4">
+                <input type="email" id="forgot-email" placeholder="Enter your email" required class="w-full p-3 border rounded-md focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full bg-yellow-500 text-white font-bold py-3 px-4 rounded-md hover:bg-yellow-600 transition duration-300">Send Reset Link</button>
+                <div class="text-sm text-center"><p class="text-gray-600">Remembered your password? <a href="#" id="show-login-from-forgot" class="font-medium text-indigo-600 hover:text-indigo-500">Login</a></p></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-container" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="bg-gradient-to-r from-gray-800 to-gray-900 rounded-lg card-shadow p-6 mb-8 text-white">
+            <div class="flex flex-col md:flex-row justify-between items-start">
+                <div>
+                    <h1 class="text-3xl font-bold amren-title"><span class="green">Amren</span> <span class="yellow">Express</span> <span class="red">LLC</span></h1>
+                    <p class="mt-1 text-gray-400 font-semibold">(832) 331-7604</p>
+                </div>
+                <div class="mt-4 md:mt-0 text-right">
+                    <div id="user-info" class="hidden items-center justify-end gap-4 mb-2">
+                        <span id="user-email" class="text-gray-300 text-sm"></span>
+                        <button id="logout-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md text-sm transition-colors"><i class="fas fa-sign-out-alt mr-2"></i>Logout</button>
+                    </div>
+                    <h2 class="font-extrabold text-2xl text-transparent bg-clip-text bg-gradient-to-r from-green-300 via-yellow-300 to-red-400">Premium Dashboard</h2>
+                    <p id="live-date-time" class="font-semibold text-gray-200"></p>
+                    <p id="fun-fact" class="text-sm text-yellow-200 italic mt-2 bg-white/10 p-2 rounded-md hidden">✨ Loading an AI-powered fun fact...</p>
+                </div>
+            </div>
+        </header>
+
+        <main id="main-app-content">
+            <section id="dashboard-stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-5 rounded-lg card-shadow flex items-center"><i class="fas fa-route text-3xl text-blue-500 bg-blue-100 p-4 rounded-full"></i><div class="ml-4"><p class="text-gray-500 text-sm">Active Loads</p><p id="stats-active-loads" class="text-2xl font-bold">0</p></div></div>
+                <div class="bg-white p-5 rounded-lg card-shadow flex items-center"><i class="fas fa-dollar-sign text-3xl text-green-500 bg-green-100 p-4 rounded-full"></i><div class="ml-4"><p class="text-gray-500 text-sm">This Week's Gross</p><p id="stats-weekly-revenue" class="text-2xl font-bold">$0.00</p></div></div>
+                <div class="bg-white p-5 rounded-lg card-shadow flex items-center"><i class="fas fa-users text-3xl text-purple-500 bg-purple-100 p-4 rounded-full"></i><div class="ml-4"><p class="text-gray-500 text-sm">Company Drivers</p><p id="stats-drivers" class="text-2xl font-bold">0</p></div></div>
+                <div class="bg-white p-5 rounded-lg card-shadow flex items-center"><i class="fas fa-user-tie text-3xl text-teal-500 bg-teal-100 p-4 rounded-full"></i><div class="ml-4"><p class="text-gray-500 text-sm">Owner Operators</p><p id="stats-owner-operators" class="text-2xl font-bold">0</p></div></div>
+            </section>
+
+            <div class="mb-6 border-b border-gray-200">
+                <nav class="flex flex-wrap -mb-px" aria-label="Tabs">
+                    <button class="tab-btn active font-medium px-4 py-2 border-b-2" data-tab="dashboard"><i class="fas fa-tachometer-alt mr-2"></i>Dashboard</button>
+                    <button class="tab-btn font-medium px-4 py-2 border-b-2 border-transparent" data-tab="documents"><i class="fas fa-folder-open mr-2"></i>Document Center</button>
+                    <button class="tab-btn font-medium px-4 py-2 border-b-2 border-transparent" data-tab="payroll"><i class="fas fa-file-invoice-dollar mr-2"></i>Payroll Center</button>
+                    <button class="tab-btn font-medium px-4 py-2 border-b-2 border-transparent" data-tab="drivers"><i class="fas fa-id-card mr-2"></i>Company Drivers</button>
+                    <button class="tab-btn font-medium px-4 py-2 border-b-2 border-transparent" data-tab="owner-operators"><i class="fas fa-user-tie mr-2"></i>Owner Operators</button>
+                </nav>
+            </div>
+
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1 space-y-8">
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-plus-circle mr-3 text-indigo-500"></i>Create New Load</h2>
+                            <form id="add-trip-form" class="space-y-4">
+                                <input type="text" id="pickup-location" placeholder="Pickup Location" required class="w-full p-3 border rounded-md">
+                                <input type="text" id="delivery-location" placeholder="Delivery Location" required class="w-full p-3 border rounded-md">
+                                <input type="number" id="load-amount" placeholder="Total Load Amount ($)" required min="0" step="0.01" class="w-full p-3 border rounded-md">
+                                <div><label for="pickup-date" class="text-sm font-medium text-gray-600">Pickup Date</label><input type="date" id="pickup-date" required class="w-full p-3 border rounded-md"></div>
+                                <div><label for="delivery-date" class="text-sm font-medium text-gray-600">Delivery Date</label><input type="date" id="delivery-date" required class="w-full p-3 border rounded-md"></div>
+                                <textarea id="load-description" placeholder="Click 'Analyze Load' to generate details..." class="w-full p-3 border rounded-md h-24 bg-gray-50"></textarea>
+                                
+                                <div class="space-y-2 pt-2 border-t">
+                                    <div class="flex justify-between items-center">
+                                        <label class="text-sm font-medium text-gray-600">Load-Specific Expenses</label>
+                                        <button type="button" id="add-load-expense-btn" class="text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-1 px-3 rounded-md">+ Add</button>
+                                    </div>
+                                    <div id="load-expenses-container" class="space-y-2 max-h-32 overflow-y-auto pr-2">
+                                        </div>
+                                </div>
+
+                                <button type="button" id="generate-load-details-btn" class="w-full gemini-button text-white font-bold py-3 px-4 rounded-md hover:opacity-90 transition duration-300">✨ Analyze Load with AI</button>
+                                <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-md hover:bg-indigo-700 flex items-center justify-center"><i class="fas fa-plus mr-2"></i>Add Load</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-lg card-shadow p-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
+                            <h2 class="text-xl font-bold flex items-center"><i class="fas fa-route mr-3 text-gray-700"></i>Fleet Loads</h2>
+                            <div id="trip-filters" class="flex space-x-1 bg-gray-100 p-1 rounded-md mt-3 sm:mt-0">
+                                <button data-filter="Active" class="px-3 py-1 text-sm rounded-md bg-white shadow">Active</button>
+                                <button data-filter="Completed" class="px-3 py-1 text-sm rounded-md">Completed</button>
+                                <button data-filter="All" class="px-3 py-1 text-sm rounded-md">All</button>
+                            </div>
+                        </div>
+                        <div id="trip-list" class="space-y-4"><div id="loading-trips" class="text-center py-10"><i class="fas fa-spinner fa-spin text-4xl text-indigo-500"></i><p class="mt-2 text-gray-500">Loading loads...</p></div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-documents" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-upload mr-3 text-blue-500"></i>Upload New Document</h2>
+                            <form id="upload-document-form" class="space-y-4">
+                                <select id="doc-person-select" required class="w-full p-3 border rounded-md bg-gray-50"><option value="">-- Select Person --</option></select>
+                                <select id="doc-category-select" required class="w-full p-3 border rounded-md bg-gray-50">
+                                    <option value="">-- Select Category --</option>
+                                    <option>Logbook</option>
+                                    <option>BOL (Bill of Lading)</option>
+                                    <option>POD (Proof of Delivery)</option>
+                                    <option>Rate Confirmation</option>
+                                    <option>Insurance</option>
+                                    <option>Registration</option>
+                                    <option>Other</option>
+                                </select>
+                                <input type="text" id="doc-description" placeholder="Document Description" required class="w-full p-3 border rounded-md">
+                                <div class="file-input-wrapper w-full">
+                                    <span class="file-input-button w-full text-center block"><i class="fas fa-paperclip mr-2"></i>Choose File</span>
+                                    <input type="file" id="doc-file-upload" required>
+                                </div>
+                                <span id="doc-file-chosen" class="block text-center text-sm">No file chosen</span>
+                                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-md hover:bg-blue-700"><i class="fas fa-upload mr-2"></i>Upload Document</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-book mr-3 text-gray-700"></i>Document Library</h2>
+                            <div class="flex flex-col sm:flex-row gap-4 mb-4">
+                                <select id="doc-library-person-filter" class="flex-1 w-full p-2 border rounded-md bg-gray-50"><option value="all">-- All People --</option></select>
+                                <select id="doc-library-category-filter" class="flex-1 w-full p-2 border rounded-md bg-gray-50">
+                                    <option value="all">-- All Categories --</option>
+                                    <option>Logbook</option><option>BOL (Bill of Lading)</option><option>POD (Proof of Delivery)</option><option>Rate Confirmation</option><option>Insurance</option><option>Registration</option><option>Other</option>
+                                </select>
+                            </div>
+                            <div id="document-library-list" class="space-y-2 max-h-[60vh] overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-payroll" class="tab-content">
+                <section class="bg-white rounded-lg card-shadow p-6">
+                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-4 p-4 bg-gray-50 rounded-lg border">
+                        <div>
+                            <label for="payroll-driver-select" class="block text-sm font-medium text-gray-700">1. Select Driver/Operator</label>
+                            <select id="payroll-driver-select" class="mt-1 block w-full p-2 border-gray-300 rounded-md shadow-sm"></select>
+                        </div>
+                        <div>
+                            <label for="payroll-start-date" class="block text-sm font-medium text-gray-700">2. Period Start</label>
+                            <input type="date" id="payroll-start-date" class="mt-1 block w-full p-2 border-gray-300 rounded-md shadow-sm">
+                        </div>
+                         <div>
+                            <label for="payroll-end-date" class="block text-sm font-medium text-gray-700">3. Period End</label>
+                            <input type="date" id="payroll-end-date" class="mt-1 block w-full p-2 border-gray-300 rounded-md shadow-sm">
+                        </div>
+                        <div class="self-end">
+                            <button id="generate-settlement-btn" class="w-full bg-teal-600 text-white font-bold py-2.5 px-4 rounded-md hover:bg-teal-700"><i class="fas fa-cogs mr-2"></i>Generate</button>
+                        </div>
+                    </div>
+                    <div class="text-center text-sm text-gray-500 mb-6 italic">Note: This tool generates settlements for 'Completed' loads within the selected date range for both company drivers and owner operators.</div>
+                    <h3 class="text-xl font-bold mb-4">Settlement History</h3>
+                    <div id="settlement-history-list" class="space-y-3"><p class="text-gray-500">No settlements generated yet.</p></div>
+                </section>
+            </div>
+            
+            <div id="tab-drivers" class="tab-content">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-user-plus mr-3 text-green-500"></i>Add New Company Driver</h2>
+                         <form id="add-driver-form" class="space-y-4">
+                            <input type="text" id="driver-name" placeholder="Driver's Name" required class="w-full p-3 border rounded-md">
+                            <div class="relative"><input type="number" id="driver-commission" placeholder="Commission Rate (%)" required value="30" class="w-full p-3 border rounded-md"><div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"><span class="text-gray-500 sm:text-sm">%</span></div></div>
+                            <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-md hover:bg-green-700"><i class="fas fa-user-plus mr-2"></i>Add Driver</button>
+                        </form>
+                    </div>
+                     <div class="bg-white rounded-lg card-shadow p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-users-cog mr-3 text-gray-700"></i>Company Driver Roster</h2>
+                        <ul id="driver-list" class="space-y-2 max-h-96 overflow-y-auto"></ul>
+                     </div>
+                </div>
+            </div>
+
+            <div id="tab-owner-operators" class="tab-content">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-user-tie mr-3 text-teal-500"></i>Add New Owner Operator</h2>
+                         <form id="add-operator-form" class="space-y-4">
+                            <input type="text" id="operator-name" placeholder="Operator's Name" required class="w-full p-3 border rounded-md">
+                            <div class="relative"><input type="number" id="operator-dispatch-fee" placeholder="Default Dispatch Fee (%)" required value="12" class="w-full p-3 border rounded-md"><div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"><span class="text-gray-500 sm:text-sm">%</span></div></div>
+                            <button type="submit" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-md hover:bg-teal-700"><i class="fas fa-user-plus mr-2"></i>Add Operator</button>
+                        </form>
+                    </div>
+                     <div class="bg-white rounded-lg card-shadow p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center"><i class="fas fa-users-cog mr-3 text-gray-700"></i>Owner Operator Roster</h2>
+                        <ul id="operator-list" class="space-y-2 max-h-96 overflow-y-auto"></ul>
+                     </div>
+                </div>
+                <div id="operator-details-section" class="mt-8 bg-white rounded-lg card-shadow p-6 hidden"></div>
+            </div>
+        </main>
+    </div>
+
+    <div id="assign-driver-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full card-shadow">
+            <h2 class="text-xl font-bold mb-4">Assign Driver/Operator to Load</h2>
+            <form id="assign-driver-form">
+                <input type="hidden" id="assign-trip-id">
+                <label for="driver-select" class="block text-sm font-medium text-gray-700 mb-2">Select a Driver or Operator</label>
+                <select id="driver-select" class="w-full p-3 border rounded-md"></select>
+                <div id="dispatch-fee-wrapper" class="mt-4 hidden">
+                    <label for="dispatch-fee" class="block text-sm font-medium text-gray-700">Dispatch Fee (%)</label>
+                    <input type="number" id="dispatch-fee" value="12" min="0" step="1" class="w-full p-3 border rounded-md mt-1">
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" data-action="close-modal" class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">Assign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="add-expense-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg p-8 max-w-sm w-full card-shadow">
+            <h2 class="text-xl font-bold mb-4">Add Expense</h2>
+            <form id="add-expense-form" class="space-y-4">
+                <input type="hidden" id="expense-owner-id">
+                <select id="expense-category" class="w-full p-3 border rounded-md">
+                    <option value="Fuel">Fuel</option><option value="Maintenance">Maintenance</option><option value="Tire">Tire</option><option value="Insurance">Insurance</option><option value="Other">Other</option>
+                </select>
+                <input type="text" id="expense-description" placeholder="Expense Description" required class="w-full p-3 border rounded-md">
+                <input type="number" id="expense-amount" placeholder="Amount ($)" required min="0.01" step="0.01" class="w-full p-3 border rounded-md">
+                <input type="date" id="expense-date" required class="w-full p-3 border rounded-md">
+                <div class="file-input-wrapper">
+                    <span class="file-input-button"><i class="fas fa-upload mr-2"></i>Upload Receipt</span>
+                    <input type="file" id="expense-receipt-upload" accept="image/*,application/pdf">
+                </div>
+                <span id="file-chosen">No file chosen</span>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" data-action="close-modal" class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-yellow-500 text-white rounded-md hover:bg-yellow-600">Add Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="invoice-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 overflow-y-auto">
+        <div id="invoice-modal-content" class="bg-white rounded-lg max-w-4xl w-full card-shadow m-auto"></div>
+    </div>
+    <div id="ai-report-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-lg max-w-4xl w-full card-shadow m-auto p-8 space-y-4">
+            <h2 id="ai-report-title" class="text-2xl font-bold">AI Financial Report</h2>
+            <div id="ai-report-content" class="bg-gray-50 p-4 rounded-md border max-h-[60vh] overflow-y-auto"></div>
+            <div class="flex justify-end"><button type="button" data-action="close-modal" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600">Close</button></div>
+        </div>
+    </div>
+    <div id="custom-confirm-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg p-8 max-w-sm w-full card-shadow">
+            <h2 id="custom-confirm-title" class="text-xl font-bold mb-4">Are you sure?</h2>
+            <p id="custom-confirm-message" class="text-gray-600 mb-6">This action cannot be undone.</p>
+            <div class="flex justify-end space-x-3">
+                <button id="custom-confirm-cancel" class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancel</button>
+                <button id="custom-confirm-ok" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="fixed bottom-5 right-5 text-white py-3 px-5 rounded-lg shadow-lg opacity-0 transition-all duration-300 z-[100]"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, addDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, query, where, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+        import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+        // --- CONFIG & INITIALIZATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCI5HAWH88OsmeIb_oo3TDHVamyX41zVTE",
+            authDomain: "amren-31a5f.firebaseapp.com",
+            databaseURL: "https://amren-31a5f-default-rtdb.firebaseio.com",
+            projectId: "amren-31a5f",
+            storageBucket: "amren-31a5f.firebasestorage.app",
+            messagingSenderId: "537850961877",
+            appId: "1:537850961877:web:30116e8ae3bf3836eb675c",
+            measurementId: "G-FPDJG942RE"
+        };
+        const GEMINI_API_KEY = "YOUR_GEMINI_API_KEY_HERE"; // IMPORTANT: Replace with your actual Gemini API key
+        const appId = 'amren-express-app-premium';
+        let app, auth, db, storage, genAI, geminiModel, userId = null;
+
+        // --- DOM ELEMENTS ---
+        const el = {
+            authContainer: document.getElementById('auth-container'),
+            appContainer: document.getElementById('app-container'),
+            authViews: document.querySelectorAll('.auth-view'),
+            authHeaderText: document.getElementById('auth-header-text'),
+            authError: document.getElementById('auth-error'),
+            loginForm: document.getElementById('login-view'),
+            signupForm: document.getElementById('signup-view'),
+            forgotPasswordForm: document.getElementById('forgot-password-view'),
+            logoutBtn: document.getElementById('logout-btn'),
+            userInfo: document.getElementById('user-info'),
+            userEmail: document.getElementById('user-email'),
+            mainAppContent: document.getElementById('main-app-content'),
+            funFact: document.getElementById('fun-fact'),
+            liveDateTime: document.getElementById('live-date-time'),
+            addTripForm: document.getElementById('add-trip-form'),
+            addDriverForm: document.getElementById('add-driver-form'),
+            addOperatorForm: document.getElementById('add-operator-form'),
+            tripListContainer: document.getElementById('trip-list'),
+            driverListContainer: document.getElementById('driver-list'),
+            operatorListContainer: document.getElementById('operator-list'),
+            loadingTrips: document.getElementById('loading-trips'),
+            payrollDriverSelect: document.getElementById('payroll-driver-select'),
+            payrollStartDateInput: document.getElementById('payroll-start-date'),
+            payrollEndDateInput: document.getElementById('payroll-end-date'),
+            generateSettlementBtn: document.getElementById('generate-settlement-btn'),
+            settlementHistoryList: document.getElementById('settlement-history-list'),
+            operatorDetailsSection: document.getElementById('operator-details-section'),
+            generateLoadDetailsBtn: document.getElementById('generate-load-details-btn'),
+            documentLibraryList: document.getElementById('document-library-list'),
+            addLoadExpenseBtn: document.getElementById('add-load-expense-btn'),
+            loadExpensesContainer: document.getElementById('load-expenses-container'),
+            modals: {
+                assignDriver: document.getElementById('assign-driver-modal'),
+                addExpense: document.getElementById('add-expense-modal'),
+                invoice: document.getElementById('invoice-modal'),
+                aiReport: document.getElementById('ai-report-modal'),
+                confirm: document.getElementById('custom-confirm-modal'),
+            },
+            assignDriverForm: document.getElementById('assign-driver-form'),
+            addExpenseForm: document.getElementById('add-expense-form'),
+            uploadDocumentForm: document.getElementById('upload-document-form'),
+            stats: {
+                activeLoads: document.getElementById('stats-active-loads'),
+                weeklyRevenue: document.getElementById('stats-weekly-revenue'),
+                drivers: document.getElementById('stats-drivers'),
+                ownerOperators: document.getElementById('stats-owner-operators'),
+            },
+            tabs: document.querySelectorAll('.tab-btn'),
+            tabContents: document.querySelectorAll('.tab-content'),
+            tripFilters: document.getElementById('trip-filters'),
+        };
+
+        // --- STATE ---
+        let state = {
+            drivers: [],
+            operators: [],
+            trips: [],
+            settlements: [],
+            documents: [],
+            tripFilter: 'Active',
+            docFilter: { person: 'all', category: 'all' },
+            activeOperatorDetails: null, 
+            unsubscribe: { drivers: null, operators: null, trips: null, settlements: null, documents: null }
+        };
+
+        // --- UTILS & CORE ---
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'fixed bottom-5 right-5 text-white py-3 px-5 rounded-lg shadow-lg transition-all duration-300 z-[100]';
+            toast.classList.add(type === 'error' ? 'bg-red-600' : 'bg-green-600', 'opacity-100');
+            setTimeout(() => toast.classList.remove('opacity-100'), 5000);
+        }
+        function openModal(modal) { modal.classList.add('is-open'); }
+        function closeModal(modal) { modal.classList.remove('is-open'); }
+        function showCustomConfirm(message, onConfirm) {
+            const modal = el.modals.confirm;
+            modal.querySelector('#custom-confirm-message').textContent = message;
+            openModal(modal);
+            const okButton = modal.querySelector('#custom-confirm-ok');
+            const cancelButton = modal.querySelector('#custom-confirm-cancel');
+            const handleOk = () => { closeModal(modal); onConfirm(); cleanup(); };
+            const handleCancel = () => { closeModal(modal); cleanup(); };
+            const cleanup = () => {
+                okButton.removeEventListener('click', handleOk);
+                cancelButton.removeEventListener('click', handleCancel);
+            };
+            okButton.addEventListener('click', handleOk, { once: true });
+            cancelButton.addEventListener('click', handleCancel, { once: true });
+        }
+        async function callGemini(prompt, button = null) {
+            if (!geminiModel) {
+                showToast("AI is not initialized. Please add an API Key.", "error");
+                return "AI not initialized.";
+            }
+            if (button) button.disabled = true;
+            try {
+                const result = await geminiModel.generateContent(prompt);
+                const response = await result.response;
+                return response.text();
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                showToast("Error contacting AI assistant.", "error");
+                return "An error occurred while contacting the AI assistant.";
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        // --- AUTH UI ---
+        function switchAuthView(viewId) {
+            el.authViews.forEach(view => view.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            el.authError.classList.add('hidden');
+            const headers = {'login-view': 'Login to your account', 'signup-view': 'Create a new account', 'forgot-password-view': 'Reset your password'};
+            el.authHeaderText.textContent = headers[viewId];
+        }
+        function showAuthError(message) {
+            el.authError.textContent = message;
+            el.authError.classList.remove('hidden');
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderAll() {
+            renderDriversAndOperators();
+            renderTrips();
+            renderStats();
+            renderSettlements();
+            renderDocuments();
+        }
+
+        function renderStats() {
+            el.stats.activeLoads.textContent = state.trips.filter(t => t.status !== 'Completed').length;
+            el.stats.drivers.textContent = state.drivers.length;
+            el.stats.ownerOperators.textContent = state.operators.length;
+            const today = new Date();
+            const dayOfWeek = today.getDay();
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+            weekStart.setHours(0, 0, 0, 0);
+            const weeklyRevenue = state.trips
+                .filter(t => t.createdAt?.toDate() >= weekStart)
+                .reduce((sum, t) => sum + (t.loadAmount || 0), 0);
+            el.stats.weeklyRevenue.textContent = `$${weeklyRevenue.toFixed(2)}`;
+        }
+
+        function renderDriversAndOperators() {
+            const driverList = el.driverListContainer;
+            const operatorList = el.operatorListContainer;
+            const payrollSelect = el.payrollDriverSelect;
+            const assignSelect = document.getElementById('driver-select');
+            const docPersonSelect = document.getElementById('doc-person-select');
+            const docLibraryFilter = document.getElementById('doc-library-person-filter');
+            
+            driverList.innerHTML = '';
+            operatorList.innerHTML = '';
+            payrollSelect.innerHTML = '<option value="">-- Select --</option>';
+            assignSelect.innerHTML = '<option value="">-- Select --</option>';
+            docPersonSelect.innerHTML = '<option value="">-- Select Person --</option>';
+            docLibraryFilter.innerHTML = '<option value="all">-- All People --</option>';
+
+            if (state.drivers.length === 0) driverList.innerHTML = `<li class="text-gray-500 p-4 text-center">No company drivers added.</li>`;
+            if (state.operators.length === 0) operatorList.innerHTML = `<li class="text-gray-500 p-4 text-center">No owner operators added.</li>`;
+
+            const driverGroup = document.createElement('optgroup');
+            driverGroup.label = "Company Drivers";
+            state.drivers.forEach(driver => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-gray-50 p-3 rounded-md border';
+                li.innerHTML = `<div><span class="font-medium">${driver.name}</span><span class="text-xs text-gray-500 ml-2">(${driver.commissionRate}%)</span></div><button data-action="delete-driver" data-id="${driver.id}" class="text-red-500 hover:text-red-700 text-sm"><i class="fas fa-trash"></i></button>`;
+                driverList.appendChild(li);
+                const option = document.createElement('option');
+                option.value = `driver-${driver.id}`;
+                option.textContent = driver.name;
+                driverGroup.appendChild(option);
+            });
+            if (state.drivers.length > 0) {
+                payrollSelect.appendChild(driverGroup.cloneNode(true));
+                assignSelect.appendChild(driverGroup.cloneNode(true));
+                docPersonSelect.appendChild(driverGroup.cloneNode(true));
+                docLibraryFilter.appendChild(driverGroup.cloneNode(true));
+            }
+
+            const operatorGroup = document.createElement('optgroup');
+            operatorGroup.label = "Owner Operators";
+            state.operators.forEach(op => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-gray-50 p-3 rounded-md border';
+                li.innerHTML = `<div><span class="font-medium">${op.name}</span><span class="text-xs text-gray-500 ml-2">(${op.defaultDispatchFee}%)</span></div><div class="space-x-2"><button data-action="manage-operator" data-id="${op.id}" class="text-blue-500 hover:text-blue-700 text-sm"><i class="fas fa-tasks"></i> Manage</button><button data-action="delete-operator" data-id="${op.id}" class="text-red-500 hover:text-red-700 text-sm"><i class="fas fa-trash"></i></button></div>`;
+                operatorList.appendChild(li);
+                const option = document.createElement('option');
+                option.value = `operator-${op.id}`;
+                option.textContent = op.name;
+                operatorGroup.appendChild(option);
+            });
+            if (state.operators.length > 0) {
+                payrollSelect.appendChild(operatorGroup.cloneNode(true));
+                assignSelect.appendChild(operatorGroup.cloneNode(true));
+                docPersonSelect.appendChild(operatorGroup.cloneNode(true));
+                docLibraryFilter.appendChild(operatorGroup.cloneNode(true));
+            }
+        }
+        
+        function renderTrips() {
+            el.loadingTrips.style.display = 'none';
+            el.tripListContainer.innerHTML = '';
+            const filteredTrips = state.trips.filter(trip => {
+                if (state.tripFilter === 'All') return true;
+                return state.tripFilter === 'Completed' ? trip.status === 'Completed' : trip.status !== 'Completed';
+            }).sort((a, b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0));
+
+            if (filteredTrips.length === 0) {
+                if (el.tripListContainer.dataset.error) return;
+                el.tripListContainer.innerHTML = `<div class="text-center py-10"><i class="fas fa-box-open text-4xl text-gray-400"></i><p class="mt-2 text-gray-500">No loads match the current filter.</p></div>`;
+                return;
+            }
+            delete el.tripListContainer.dataset.error;
+            filteredTrips.forEach(trip => {
+                const tripCard = document.createElement('div');
+                tripCard.className = 'border rounded-lg p-4 space-y-3 bg-white card-shadow';
+                const assignedPerson = trip.assignedDriverType === 'driver' 
+                    ? state.drivers.find(d => d.id === trip.assignedDriverId) 
+                    : state.operators.find(o => o.id === trip.assignedDriverId);
+                const statusInfo = { 'New': { color: 'bg-blue-100 text-blue-800', icon: 'fa-star' }, 'Assigned': { color: 'bg-purple-100 text-purple-800', icon: 'fa-user-check' }, 'Completed': { color: 'bg-green-100 text-green-800', icon: 'fa-check-double' } };
+                const currentStatus = statusInfo[trip.status] || { color: 'bg-gray-100 text-gray-800', icon: 'fa-question-circle' };
+                
+                let expensesHtml = '';
+                if (trip.loadSpecificExpenses && trip.loadSpecificExpenses.length > 0) {
+                    const totalExpenses = trip.loadSpecificExpenses.reduce((sum, ex) => sum + ex.amount, 0);
+                    const expenseItems = trip.loadSpecificExpenses.map(ex => `<li class="flex justify-between"><span>- ${ex.description}</span> <span>$${ex.amount.toFixed(2)}</span></li>`).join('');
+                    expensesHtml = `
+                    <div class="mt-2 pt-2 border-t text-xs">
+                        <p class="font-semibold text-gray-600 mb-1">Load Expenses:</p>
+                        <ul class="space-y-1 text-gray-500">${expenseItems}</ul>
+                        <p class="font-bold text-right mt-1">Total: $${totalExpenses.toFixed(2)}</p>
+                    </div>`;
+                }
+
+                tripCard.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-lg text-gray-800">${trip.pickupLocation} <i class="fas fa-long-arrow-alt-right mx-2 text-gray-400"></i> ${trip.deliveryLocation}</p>
+                            <p class="font-bold text-indigo-600 text-xl">$${(trip.loadAmount || 0).toFixed(2)}</p>
+                            <p class="text-sm text-gray-500"><i class="far fa-calendar-alt mr-1"></i> ${trip.pickupDate} to ${trip.deliveryDate}</p>
+                            ${trip.description ? `<p class="text-sm text-gray-600 mt-2 bg-gray-50 p-2 rounded border whitespace-pre-wrap">${trip.description}</p>` : ''}
+                        </div>
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full ${currentStatus.color} flex items-center gap-2 shrink-0"><i class="fas ${currentStatus.icon}"></i>${trip.status}</span>
+                    </div>
+                    <div class="border-t pt-3 space-y-2">
+                        <p class="text-sm flex justify-between"><strong class="font-semibold">Assigned To:</strong> <span class="${assignedPerson ? 'text-green-600 font-semibold' : 'text-gray-500'}">${assignedPerson ? `${assignedPerson.name} (${trip.assignedDriverType})` : 'Unassigned'}</span></p>
+                    </div>
+                    ${expensesHtml}
+                    <div class="flex flex-wrap gap-2 pt-3 border-t">
+                        ${trip.status !== 'Completed' ? `<button data-action="assign-driver" data-id="${trip.id}" class="flex-1 text-sm bg-indigo-500 text-white px-3 py-2 rounded-md hover:bg-indigo-600"><i class="fas fa-user-plus mr-1"></i> ${assignedPerson ? 'Re-assign' : 'Assign'}</button>` : ''}
+                        ${trip.status !== 'Completed' ? `<button data-action="complete-trip" data-id="${trip.id}" class="flex-1 text-sm bg-green-500 text-white px-3 py-2 rounded-md hover:bg-green-600"><i class="fas fa-check-circle mr-1"></i> Mark Complete</button>` : ''}
+                        ${trip.status === 'Completed' ? `<button data-action="reopen-trip" data-id="${trip.id}" class="flex-1 text-sm bg-orange-500 text-white px-3 py-2 rounded-md hover:bg-orange-600"><i class="fas fa-undo mr-1"></i> Re-open Load</button>` : ''}
+                        <button data-action="delete-trip" data-id="${trip.id}" class="flex-1 text-sm bg-red-500 text-white px-3 py-2 rounded-md hover:bg-red-600"><i class="fas fa-trash mr-1"></i> Delete</button>
+                    </div>
+                `;
+                el.tripListContainer.appendChild(tripCard);
+            });
+        }
+        
+        function renderSettlements() {
+            el.settlementHistoryList.innerHTML = '';
+            const sortedSettlements = state.settlements.sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+            if (sortedSettlements.length === 0) {
+                el.settlementHistoryList.innerHTML = `<p class="text-gray-500 text-center p-4">No settlements generated yet.</p>`;
+                return;
+            }
+            sortedSettlements.forEach(s => {
+                const item = document.createElement('div');
+                item.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 border rounded-lg bg-gray-50';
+                const paidStatus = s.status === 'Paid';
+                item.innerHTML = `
+                    <div>
+                        <p class="font-bold">${s.personName} <span class="text-xs font-semibold text-gray-500">(${s.personType})</span></p>
+                        <p class="text-sm text-gray-600">Period: ${s.periodStart} to ${s.periodEnd}</p>
+                        <p class="text-sm font-semibold text-green-700">Net Pay: $${s.netPay.toFixed(2)}</p>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-2 mt-3 sm:mt-0">
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full ${paidStatus ? 'bg-green-200 text-green-800' : 'bg-yellow-200 text-yellow-800'}">${s.status}</span>
+                        <button data-action="view-invoice" data-id="${s.id}" class="text-sm bg-blue-500 text-white px-3 py-1.5 rounded-md hover:bg-blue-600"><i class="fas fa-eye mr-1"></i> View</button>
+                        ${!paidStatus ? `<button data-action="mark-paid" data-id="${s.id}" class="text-sm bg-green-600 text-white px-3 py-1.5 rounded-md hover:bg-green-700"><i class="fas fa-check mr-1"></i> Mark Paid</button>` : ''}
+                        <button data-action="delete-settlement" data-id="${s.id}" class="text-sm bg-red-500 text-white px-3 py-1.5 rounded-md hover:bg-red-600"><i class="fas fa-trash mr-1"></i> Delete</button>
+                    </div>
+                `;
+                el.settlementHistoryList.appendChild(item);
+            });
+        }
+
+        function generateInvoiceHtml(settlement) {
+            // Helper function to render an expense table
+            function renderExpenseTable(expenses, title) {
+                if (!expenses || expenses.length === 0) return '';
+                let rows = expenses.map(d => `<tr><td class="py-1 px-4">${d.date || 'N/A'}</td><td class="py-1 px-4">${d.description}</td><td class="py-1 px-4 text-right">($${d.amount.toFixed(2)})</td></tr>`).join('');
+                return `
+                    <div class="col-span-2 mt-4">
+                        <h5 class="text-md font-semibold mb-2 border-b pb-1">${title}</h5>
+                        <table class="w-full text-left text-sm">
+                            <thead><tr><th class="py-1 px-4 bg-gray-50">Date</th><th class="py-1 px-4 bg-gray-50">Description</th><th class="py-1 px-4 text-right bg-gray-50">Amount</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>`;
+            }
+
+            let loadsHtml = settlement.trips.map(t => `
+                <tr>
+                    <td class="py-2 px-4 border-b">${t.deliveryDate}</td>
+                    <td class="py-2 px-4 border-b">${t.pickupLocation} to ${t.deliveryLocation}</td>
+                    <td class="py-2 px-4 border-b text-right">$${t.loadAmount.toFixed(2)}</td>
+                </tr>`).join('');
+
+            let summaryHtml = '';
+            if (settlement.personType === 'driver') {
+                summaryHtml = `
+                    <p class="font-medium">Total Gross Revenue:</p><p class="text-right font-semibold">$${settlement.grossRevenue.toFixed(2)}</p>
+                    <p class="font-medium">Total Load Expenses:</p><p class="text-right font-semibold text-red-600">($${(settlement.totalLoadExpenses || 0).toFixed(2)})</p>
+                    <p class="font-medium">Driver Wage (${settlement.commissionRate}% of Gross):</p><p class="text-right font-semibold text-red-600">($${settlement.netPay.toFixed(2)})</p>
+                    <div class="col-span-2 border-t my-2"></div>
+                    <p class="font-bold text-lg">Company Net Profit:</p><p class="text-right font-bold text-lg text-blue-700">$${settlement.companyNet.toFixed(2)}</p>
+                    <div class="col-span-2 border-t my-2"></div>
+                    <p class="font-bold text-xl">Driver Final Pay:</p><p class="text-right font-bold text-xl text-green-700">$${settlement.netPay.toFixed(2)}</p>
+                    ${renderExpenseTable(settlement.deductions, 'Expense Deductions Breakdown')}
+                `;
+            } else { // Operator
+                summaryHtml = `
+                    <p class="font-medium">Total Gross Revenue:</p><p class="text-right font-semibold">$${settlement.grossRevenue.toFixed(2)}</p>
+                    <p class="font-medium">Dispatch Fee (${settlement.dispatchFeeTotalPercentage}%):</p><p class="text-right font-semibold text-red-600">($${settlement.dispatchFeeTotalValue.toFixed(2)})</p>
+                    <p class="font-medium">Total Expenses:</p><p class="text-right font-semibold text-red-600">($${settlement.totalExpenses.toFixed(2)})</p>
+                    <div class="col-span-2 border-t my-2"></div>
+                    <p class="font-bold text-xl">Operator Net Pay:</p><p class="text-right font-bold text-xl text-green-700">$${settlement.netPay.toFixed(2)}</p>
+                    ${renderExpenseTable(settlement.deductions, 'Expense Deductions Breakdown')}
+                `;
+            }
+
+            return `
+                <div id="printable-content" class="p-8 space-y-6">
+                    <header class="flex justify-between items-start mb-6">
+                        <div>
+                            <h2 class="text-3xl font-bold text-gray-800">Settlement Statement</h2>
+                            <p class="text-gray-500">For: ${settlement.personName}</p>
+                            <p class="text-gray-500">Period: ${settlement.periodStart} to ${settlement.periodEnd}</p>
+                        </div>
+                        <div class="text-right"><h3 class="text-lg font-semibold amren-title"><span class="green">Amren</span> <span class="yellow">Express</span> <span class="red">LLC</span></h3><p class="text-gray-500 font-semibold">(832) 331-7604</p></div>
+                    </header>
+                    <section>
+                        <h4 class="text-xl font-semibold mb-2 border-b pb-2">Completed Loads</h4>
+                        <table class="w-full text-left text-sm">
+                            <thead><tr><th class="py-2 px-4 bg-gray-50">Date</th><th class="py-2 px-4 bg-gray-50">Route</th><th class="py-2 px-4 text-right bg-gray-50">Amount</th></tr></thead>
+                            <tbody>${loadsHtml || '<tr><td colspan="3" class="text-center py-4">No loads this period.</td></tr>'}</tbody>
+                        </table>
+                    </section>
+                    <section class="bg-gray-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-semibold mb-4 text-center">Financial Summary</h4>
+                        <div class="grid grid-cols-2 gap-x-8 gap-y-2">${summaryHtml}</div>
+                    </section>
+                    <footer class="print-controls flex justify-end space-x-3 pt-4 border-t">
+                        <button onclick="window.print()" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"><i class="fas fa-print mr-2"></i>Print</button>
+                        <button data-action="close-modal" data-target="invoice-modal" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600">Close</button>
+                    </footer>
+                </div>`;
+        }
+        function renderInvoiceModal(settlementId) {
+            const settlement = state.settlements.find(s => s.id === settlementId);
+            if (!settlement) { showToast("Could not find settlement details.", "error"); return; }
+            el.modals.invoice.querySelector('#invoice-modal-content').innerHTML = generateInvoiceHtml(settlement);
+            openModal(el.modals.invoice);
+        }
+        
+        function renderOperatorDetails(operatorId) {
+            state.activeOperatorDetails = operatorId;
+            const operator = state.operators.find(op => op.id === operatorId);
+            if (!operator) { el.operatorDetailsSection.classList.add('hidden'); return; }
+            el.operatorDetailsSection.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <h3 class="text-2xl font-bold mb-4">Managing: ${operator.name}</h3>
+                    <button data-action="close-operator-details" class="text-gray-500 hover:text-gray-800"><i class="fas fa-times fa-lg"></i></button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-gray-50 p-4 rounded-lg"><div class="flex justify-between items-center mb-3"><h4 class="font-bold text-lg"><i class="fas fa-gas-pump mr-2"></i>Personal Expenses</h4><button data-action="add-expense" data-owner-id="${operator.id}" class="bg-yellow-500 text-white px-3 py-1 rounded-md text-sm hover:bg-yellow-600">Add</button></div><div id="operator-expense-list" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
+                    <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold text-lg mb-3"><i class="fas fa-robot mr-2"></i>AI Tools</h4><div class="space-y-3"><p class="text-sm text-gray-600">Generate a financial summary for this operator.</p><div><label for="report-start-date" class="block text-xs font-medium">Start Date</label><input type="date" id="report-start-date" class="w-full p-2 border rounded-md text-sm"></div><div><label for="report-end-date" class="block text-xs font-medium">End Date</label><input type="date" id="report-end-date" class="w-full p-2 border rounded-md text-sm"></div><button data-action="generate-ai-report" data-id="${operator.id}" class="w-full gemini-button text-white font-bold py-2 px-4 rounded-md">✨ Generate Report</button></div></div>
+                </div>`;
+            el.operatorDetailsSection.classList.remove('hidden');
+            const today = new Date(), thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(today.getDate() - 30);
+            document.getElementById('report-end-date').valueAsDate = today;
+            document.getElementById('report-start-date').valueAsDate = thirtyDaysAgo;
+            renderOperatorSubList('expenses', operatorId);
+        }
+        async function renderOperatorSubList(type, operatorId) {
+            const listEl = document.getElementById(`operator-${type}-list`);
+            listEl.innerHTML = `<i class="fas fa-spinner fa-spin p-4"></i>`;
+            const snapshot = await getDocs(collection(db, `artifacts/${appId}/public/data/operators/${operatorId}/${type}`));
+            listEl.innerHTML = '';
+            if (snapshot.empty) {
+                listEl.innerHTML = `<p class="text-gray-500 text-sm p-2">No ${type} found.</p>`;
+                return;
+            }
+            snapshot.docs.forEach(doc => {
+                const data = doc.data();
+                const itemEl = document.createElement('div');
+                itemEl.className = 'text-sm p-2 bg-white rounded border flex justify-between items-center';
+                const deleteAction = 'delete-expense';
+                let content = `<span>${data.date}: <strong>${data.category}</strong><br>${data.description}</span><div class="flex items-center gap-3"><span class="font-bold text-red-600">$${data.amount.toFixed(2)}</span>${data.receiptUrl ? `<a href="${data.receiptUrl}" target="_blank" class="text-blue-500"><i class="fas fa-receipt"></i></a>` : ''}</div>`;
+                itemEl.innerHTML = `<div class="flex-grow">${content}</div><button data-action="${deleteAction}" data-owner-id="${operatorId}" data-id="${doc.id}" data-path="${data.storagePath || ''}" class="text-red-400 hover:text-red-600 text-xs ml-2"><i class="fas fa-times-circle"></i></button>`;
+                listEl.appendChild(itemEl);
+            });
+        }
+        
+        function renderDocuments() {
+            const listEl = el.documentLibraryList;
+            listEl.innerHTML = '';
+            const filteredDocs = state.documents.filter(doc => {
+                const personMatch = state.docFilter.person === 'all' || doc.personId === state.docFilter.person;
+                const categoryMatch = state.docFilter.category === 'all' || doc.category === state.docFilter.category;
+                return personMatch && categoryMatch;
+            }).sort((a,b) => b.createdAt.toDate() - a.createdAt.toDate());
+
+            if (filteredDocs.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-10"><i class="fas fa-file-excel text-4xl text-gray-400"></i><p class="mt-2 text-gray-500">No documents match the current filters.</p></div>`;
+                return;
+            }
+
+            filteredDocs.forEach(doc => {
+                const item = document.createElement('div');
+                item.className = 'p-3 bg-gray-50 border rounded-md flex justify-between items-center';
+                item.innerHTML = `
+                    <div>
+                        <p class="font-semibold">${doc.description}</p>
+                        <p class="text-sm text-gray-600">For: <span class="font-medium">${doc.personName}</span> | Category: <span class="font-medium">${doc.category}</span></p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="${doc.fileUrl}" target="_blank" class="text-sm bg-blue-500 text-white px-3 py-1.5 rounded-md hover:bg-blue-600"><i class="fas fa-download mr-1"></i> View</a>
+                        <button data-action="delete-document" data-id="${doc.id}" data-path="${doc.storagePath}" class="text-sm bg-red-500 text-white px-3 py-1.5 rounded-md hover:bg-red-600"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        // --- DATA LISTENERS ---
+        function initializeAppListeners() {
+            if (!userId) return;
+            Object.values(state.unsubscribe).forEach(unsub => unsub && unsub());
+
+            const createSnapshotListener = (collectionName, stateKey, listContainer = null, loadingIndicator = null) => {
+                const q = query(collection(db, `artifacts/${appId}/public/data/${collectionName}`), where("ownerId", "==", userId));
+                return onSnapshot(q, 
+                    (snapshot) => {
+                        if (listContainer) delete listContainer.dataset.error;
+                        state[stateKey] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        renderAll(); 
+                    },
+                    (error) => {
+                        console.error(`[CRITICAL] FIRESTORE READ FAILED for '${collectionName}':`, error);
+                        showToast(`Error: Your ${collectionName} could not be loaded. Check console.`, "error");
+                        if (listContainer && loadingIndicator) {
+                            loadingIndicator.style.display = 'none';
+                            listContainer.dataset.error = "true";
+                            listContainer.innerHTML = `<div class="text-center py-10 text-red-500"><i class="fas fa-exclamation-triangle text-4xl"></i><p class="mt-2 font-semibold">Failed to load data.</p></div>`;
+                        }
+                    }
+                );
+            };
+
+            state.unsubscribe.drivers = createSnapshotListener('drivers', 'drivers');
+            state.unsubscribe.operators = createSnapshotListener('operators', 'operators');
+            state.unsubscribe.trips = createSnapshotListener('trips', 'trips', el.tripListContainer, el.loadingTrips);
+            state.unsubscribe.settlements = createSnapshotListener('settlements', 'settlements');
+            state.unsubscribe.documents = createSnapshotListener('documents', 'documents');
+        }
+
+        function cleanupListenersAndState() {
+            Object.values(state.unsubscribe).forEach(unsub => unsub && unsub());
+            state = { drivers: [], operators: [], trips: [], settlements: [], documents: [], tripFilter: 'Active', docFilter: { person: 'all', category: 'all' }, activeOperatorDetails: null, unsubscribe: {} };
+            renderAll();
+        }
+
+        // --- EVENT HANDLERS ---
+        document.body.addEventListener('click', async (e) => {
+            const button = e.target.closest('button');
+            if (!button || !button.dataset.action) return;
+            const { action, id, ownerId, path } = button.dataset;
+            if (!action) return;
+
+            const confirmAndDelete = (message, deleteFn) => showCustomConfirm(message, deleteFn);
+            
+            switch (action) {
+                case 'close-modal': closeModal(button.closest('.modal')); break;
+                case 'close-operator-details': state.activeOperatorDetails = null; el.operatorDetailsSection.classList.add('hidden'); break;
+                case 'assign-driver': {
+                    const trip = state.trips.find(t => t.id === id);
+                    const assignSelect = document.getElementById('driver-select');
+                    const dispatchFeeInput = document.getElementById('dispatch-fee');
+                    const dispatchFeeWrapper = document.getElementById('dispatch-fee-wrapper');
+                    
+                    document.getElementById('assign-trip-id').value = id;
+                    assignSelect.value = ''; // Reset selection
+                    dispatchFeeWrapper.classList.add('hidden'); // Hide by default
+
+                    if (trip.assignedDriverId) {
+                        assignSelect.value = `${trip.assignedDriverType}-${trip.assignedDriverId}`;
+                        if (trip.assignedDriverType === 'operator') {
+                            dispatchFeeInput.value = trip.dispatchFee || state.operators.find(o => o.id === trip.assignedDriverId)?.defaultDispatchFee || 12;
+                            dispatchFeeWrapper.classList.remove('hidden');
+                        }
+                    }
+                    openModal(el.modals.assignDriver); 
+                    break;
+                }
+                case 'complete-trip': confirmAndDelete('Mark this load as completed?', async () => { await updateDoc(doc(db,`artifacts/${appId}/public/data/trips`,id), { status: 'Completed', completionDate: Timestamp.now() }); showToast("Load marked complete."); }); break;
+                case 'reopen-trip': confirmAndDelete('Re-open this load?', async () => { const trip = state.trips.find(t=>t.id===id); await updateDoc(doc(db,`artifacts/${appId}/public/data/trips`,id), { status: trip.assignedDriverId ? 'Assigned' : 'New' }); showToast("Load re-opened."); }); break;
+                case 'delete-trip': confirmAndDelete('Delete this load permanently?', async () => { await deleteDoc(doc(db,`artifacts/${appId}/public/data/trips`,id)); showToast("Load deleted."); }); break;
+                case 'delete-driver': confirmAndDelete('Delete this driver? They will be unassigned from active loads.', async () => { const batch = writeBatch(db); batch.delete(doc(db, `artifacts/${appId}/public/data/drivers`, id)); state.trips.filter(t => t.assignedDriverId === id && t.assignedDriverType === 'driver').forEach(t => batch.update(doc(db,`artifacts/${appId}/public/data/trips`, t.id), { assignedDriverId: null, assignedDriverType: null, status: 'New' })); await batch.commit(); showToast("Driver deleted."); }); break;
+                case 'delete-operator': confirmAndDelete('Delete this operator? This permanently deletes them and all their data.', async () => { await deleteDoc(doc(db, `artifacts/${appId}/public/data/operators`, id)); showToast("Operator deleted."); el.operatorDetailsSection.classList.add('hidden'); state.activeOperatorDetails = null; }); break; // Note: Cloud Function is better for subcollection deletion
+                case 'manage-operator': renderOperatorDetails(id); break;
+                case 'add-expense': el.addExpenseForm.reset(); document.getElementById('file-chosen').textContent = 'No file chosen'; document.getElementById('expense-owner-id').value = ownerId; document.getElementById('expense-date').valueAsDate = new Date(); openModal(el.modals.addExpense); break;
+                case 'delete-expense': confirmAndDelete('Delete this expense?', async () => { const expenseDocRef = doc(db,`artifacts/${appId}/public/data/operators/${ownerId}/expenses`,id); if(path) await deleteObject(ref(storage, path)).catch(console.error); await deleteDoc(expenseDocRef); showToast('Expense deleted.'); renderOperatorSubList('expenses', ownerId); }); break;
+                case 'delete-document': confirmAndDelete('Delete this document?', async () => { const docRef = doc(db,`artifacts/${appId}/public/data/documents`,id); if(path) await deleteObject(ref(storage, path)).catch(console.error); await deleteDoc(docRef); showToast('Document deleted.'); }); break;
+                case 'generate-ai-report': handleGenerateAiReport(id, button); break;
+                case 'view-invoice': renderInvoiceModal(id); break;
+                case 'mark-paid': confirmAndDelete('Mark this settlement as paid?', async () => { await updateDoc(doc(db, `artifacts/${appId}/public/data/settlements`, id), { status: 'Paid' }); showToast("Settlement marked paid."); }); break;
+                case 'delete-settlement': confirmAndDelete('Delete this settlement?', async () => { await deleteDoc(doc(db, `artifacts/${appId}/public/data/settlements`, id)); showToast("Settlement deleted."); }); break;
+            }
+        });
+
+        // --- FORM SUBMISSIONS & DYNAMIC ELEMENTS ---
+        function addLoadExpenseField() {
+            const expenseRow = document.createElement('div');
+            expenseRow.className = 'flex items-center gap-2 load-expense-row';
+            expenseRow.innerHTML = `
+                <input type="text" placeholder="Expense Description" class="flex-grow p-2 border rounded-md text-sm expense-description">
+                <input type="number" placeholder="Amt" class="w-20 p-2 border rounded-md text-sm expense-amount" min="0" step="0.01">
+                <button type="button" class="text-red-500 hover:text-red-700 remove-expense-btn"><i class="fas fa-minus-circle"></i></button>
+            `;
+            expenseRow.querySelector('.remove-expense-btn').addEventListener('click', () => expenseRow.remove());
+            el.loadExpensesContainer.appendChild(expenseRow);
+        }
+        el.addLoadExpenseBtn.addEventListener('click', addLoadExpenseField);
+
+        el.addTripForm.addEventListener('submit', async (e) => { 
+            e.preventDefault(); 
+            const expenseRows = el.loadExpensesContainer.querySelectorAll('.load-expense-row');
+            const loadSpecificExpenses = [];
+            expenseRows.forEach(row => {
+                const description = row.querySelector('.expense-description').value;
+                const amount = parseFloat(row.querySelector('.expense-amount').value);
+                if (description && amount > 0) {
+                    loadSpecificExpenses.push({ description, amount });
+                }
+            });
+
+            try { 
+                await addDoc(collection(db, `artifacts/${appId}/public/data/trips`), { 
+                    pickupLocation: el.addTripForm['pickup-location'].value, 
+                    deliveryLocation: el.addTripForm['delivery-location'].value, 
+                    loadAmount: parseFloat(el.addTripForm['load-amount'].value), 
+                    pickupDate: el.addTripForm['pickup-date'].value, 
+                    deliveryDate: el.addTripForm['delivery-date'].value, 
+                    description: el.addTripForm['load-description'].value,
+                    loadSpecificExpenses, // Add expenses to the document
+                    status: 'New', 
+                    assignedDriverId: null, 
+                    assignedDriverType: null, 
+                    ownerId: userId, 
+                    createdAt: Timestamp.now() 
+                }); 
+                showToast("Load added successfully!"); 
+                el.addTripForm.reset(); 
+                el.loadExpensesContainer.innerHTML = '';
+            } catch (err) { 
+                console.error("Failed to add load:", err); 
+                showToast("Failed to add load. Check console.", "error"); 
+            }
+        });
+
+        el.addDriverForm.addEventListener('submit', async (e) => { e.preventDefault(); try { await addDoc(collection(db, `artifacts/${appId}/public/data/drivers`), { name: el.addDriverForm['driver-name'].value, commissionRate: parseFloat(el.addDriverForm['driver-commission'].value), ownerId: userId }); showToast("Driver added successfully!"); el.addDriverForm.reset(); el.addDriverForm['driver-commission'].value = 30; } catch (err) { console.error("Failed to add driver:", err); showToast("Failed to add driver. Check console.", "error"); }});
+        el.addOperatorForm.addEventListener('submit', async (e) => { e.preventDefault(); try { await addDoc(collection(db, `artifacts/${appId}/public/data/operators`), { name: el.addOperatorForm['operator-name'].value, defaultDispatchFee: parseFloat(el.addOperatorForm['operator-dispatch-fee'].value), ownerId: userId }); showToast("Operator added successfully!"); el.addOperatorForm.reset(); } catch (err) { console.error("Failed to add operator:", err); showToast("Failed to add operator. Check console.", "error"); }});
+        el.assignDriverForm.addEventListener('submit', async (e) => { e.preventDefault(); const tripId = document.getElementById('assign-trip-id').value; const selectedValue = document.getElementById('driver-select').value; if (!selectedValue) return showToast("Please select someone to assign.", "error"); const [type, personId] = selectedValue.split('-'); const updateData = { assignedDriverId: personId, assignedDriverType: type, status: 'Assigned' }; if (type === 'operator') updateData.dispatchFee = parseFloat(document.getElementById('dispatch-fee').value); try { await updateDoc(doc(db, `artifacts/${appId}/public/data/trips`, tripId), updateData); showToast("Assignment successful!"); closeModal(el.modals.assignDriver); } catch (err) { showToast("Failed to assign.", "error"); console.error("Failed to assign driver:", err); }});
+        el.addExpenseForm.addEventListener('submit', async (e) => { e.preventDefault(); const ownerId = document.getElementById('expense-owner-id').value; const file = document.getElementById('expense-receipt-upload').files[0]; let receiptUrl = null, storagePath = null; try { if (file) { storagePath = `receipts/${ownerId}/${Date.now()}_${file.name}`; const snapshot = await uploadBytes(ref(storage, storagePath), file); receiptUrl = await getDownloadURL(snapshot.ref); } const newExpense = { category: el.addExpenseForm['expense-category'].value, description: el.addExpenseForm['expense-description'].value, amount: parseFloat(el.addExpenseForm['expense-amount'].value), date: el.addExpenseForm['expense-date'].value, createdAt: Timestamp.now(), receiptUrl, storagePath }; await addDoc(collection(db, `artifacts/${appId}/public/data/operators/${ownerId}/expenses`), newExpense); showToast("Expense added!"); closeModal(el.modals.addExpense); renderOperatorSubList('expenses', ownerId); } catch(err) { console.error("Error adding expense:", err); showToast("Error adding expense.", "error"); } });
+        el.uploadDocumentForm.addEventListener('submit', async (e) => { e.preventDefault(); const form = e.target; const file = form['doc-file-upload'].files[0]; if (!file) return showToast("Please select a file.", "error"); const selectedPerson = form['doc-person-select'].value; const [personType, personId] = selectedPerson.split('-'); const personName = form['doc-person-select'].options[form['doc-person-select'].selectedIndex].text; try { const storagePath = `documents/${userId}/${Date.now()}_${file.name}`; const snapshot = await uploadBytes(ref(storage, storagePath), file); const fileUrl = await getDownloadURL(snapshot.ref); const newDoc = { ownerId: userId, personId, personName, personType, category: form['doc-category-select'].value, description: form['doc-description'].value, fileName: file.name, fileUrl, storagePath, createdAt: Timestamp.now() }; await addDoc(collection(db, `artifacts/${appId}/public/data/documents`), newDoc); showToast("Document uploaded successfully!"); form.reset(); document.getElementById('doc-file-chosen').textContent = 'No file chosen'; } catch(err) { console.error("Error uploading document:", err); showToast("Error uploading document.", "error"); } });
+        
+        el.generateSettlementBtn.addEventListener('click', async () => {
+            const selectedValue = el.payrollDriverSelect.value;
+            const startDateStr = el.payrollStartDateInput.value, endDateStr = el.payrollEndDateInput.value;
+            if (!selectedValue || !startDateStr || !endDateStr) return showToast("Please select a person and a full date range.", "error");
+            
+            const [type, personId] = selectedValue.split('-');
+            const person = type === 'driver' ? state.drivers.find(d => d.id === personId) : state.operators.find(o => o.id === personId);
+            if (!person) return showToast("Selected person not found.", "error");
+            
+            const startDate = new Date(`${startDateStr}T00:00:00`), endDate = new Date(`${endDateStr}T23:59:59`);
+            const tripsInPeriod = state.trips.filter(t => t.status === 'Completed' && t.assignedDriverId === personId && t.assignedDriverType === type && t.completionDate?.toDate() >= startDate && t.completionDate?.toDate() <= endDate);
+            if (tripsInPeriod.length === 0) return showToast(`No completed trips for this ${type} in the selected period.`, "error");
+
+            const grossRevenue = tripsInPeriod.reduce((sum, t) => sum + t.loadAmount, 0);
+            const allLoadExpenses = tripsInPeriod.flatMap(trip => 
+                (Array.isArray(trip.loadSpecificExpenses) ? trip.loadSpecificExpenses : []).map(exp => ({ ...exp, date: trip.deliveryDate }))
+            );
+            const totalLoadExpenses = allLoadExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+
+            let newSettlement = { ownerId: userId, personId, personType: type, personName: person.name, periodStart: startDateStr, periodEnd: endDateStr, grossRevenue, trips: tripsInPeriod.map(t => ({ id: t.id, pickupLocation: t.pickupLocation, deliveryLocation: t.deliveryLocation, loadAmount: t.loadAmount, deliveryDate: t.deliveryDate })), status: 'Unpaid', createdAt: Timestamp.now() };
+
+            if (type === 'driver') {
+                const driverWage = grossRevenue * (person.commissionRate / 100);
+                newSettlement.commissionRate = person.commissionRate;
+                newSettlement.totalLoadExpenses = totalLoadExpenses;
+                newSettlement.deductions = allLoadExpenses; // Store detailed expenses
+                newSettlement.netPay = driverWage;
+                newSettlement.companyNet = grossRevenue - driverWage - totalLoadExpenses;
+            } else { // Operator
+                const expensesSnapshot = await getDocs(query(collection(db, `artifacts/${appId}/public/data/operators/${personId}/expenses`), where('date', '>=', startDateStr), where('date', '<=', endDateStr)));
+                const personalExpenses = expensesSnapshot.docs.map(doc => doc.data());
+                const totalPersonalExpenses = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
+                const allDeductions = [...personalExpenses, ...allLoadExpenses];
+                const totalExpenses = totalPersonalExpenses + totalLoadExpenses;
+                const dispatchFeeTotalValue = tripsInPeriod.reduce((sum, t) => sum + (t.loadAmount * ((t.dispatchFee || person.defaultDispatchFee || 12) / 100)), 0);
+                
+                newSettlement.dispatchFeeTotalPercentage = tripsInPeriod.length && grossRevenue > 0 ? (dispatchFeeTotalValue / grossRevenue * 100).toFixed(2) : 0;
+                newSettlement.dispatchFeeTotalValue = dispatchFeeTotalValue;
+                newSettlement.totalExpenses = totalExpenses;
+                newSettlement.deductions = allDeductions;
+                newSettlement.netPay = grossRevenue - dispatchFeeTotalValue - totalExpenses;
+            }
+            await addDoc(collection(db, `artifacts/${appId}/public/data/settlements`), newSettlement);
+            showToast("Settlement generated successfully!");
+        });
+
+        // --- AUTH & OTHER LISTENERS ---
+        el.loginForm.addEventListener('submit', (e) => { e.preventDefault(); signInWithEmailAndPassword(auth, el.loginForm['login-email'].value, el.loginForm['login-password'].value).catch(err => showAuthError(err.message)); });
+        el.signupForm.addEventListener('submit', (e) => { e.preventDefault(); const p1 = el.signupForm['signup-password'].value, p2 = el.signupForm['signup-confirm-password'].value; if (p1 !== p2) return showAuthError("Passwords do not match."); createUserWithEmailAndPassword(auth, el.signupForm['signup-email'].value, p1).catch(err => showAuthError(err.message)); });
+        el.forgotPasswordForm.addEventListener('submit', (e) => { e.preventDefault(); sendPasswordResetEmail(auth, el.forgotPasswordForm['forgot-email'].value).then(() => { showToast("Password reset email sent!"); switchAuthView('login-view'); }).catch(err => showAuthError(err.message)); });
+        el.logoutBtn.addEventListener('click', () => signOut(auth));
+        document.getElementById('show-signup').addEventListener('click', (e) => { e.preventDefault(); switchAuthView('signup-view'); });
+        document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); switchAuthView('login-view'); });
+        document.getElementById('show-forgot-password').addEventListener('click', (e) => { e.preventDefault(); switchAuthView('forgot-password-view'); });
+        document.getElementById('show-login-from-forgot').addEventListener('click', (e) => { e.preventDefault(); switchAuthView('login-view'); });
+        el.tabs.forEach(tab => { tab.addEventListener('click', () => { el.tabs.forEach(t => t.classList.remove('active')); el.tabContents.forEach(c => c.classList.remove('active')); tab.classList.add('active'); document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active'); }); });
+        el.tripFilters.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { state.tripFilter = e.target.dataset.filter; el.tripFilters.querySelectorAll('button').forEach(btn => btn.classList.remove('bg-white', 'shadow')); e.target.classList.add('bg-white', 'shadow'); renderTrips(); } });
+        document.getElementById('driver-select').addEventListener('change', (e) => { 
+            const wrapper = document.getElementById('dispatch-fee-wrapper');
+            if (e.target.value.startsWith('operator-')) {
+                const operatorId = e.target.value.split('-')[1];
+                const operator = state.operators.find(o => o.id === operatorId);
+                document.getElementById('dispatch-fee').value = operator?.defaultDispatchFee || 12;
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        });
+        document.getElementById('expense-receipt-upload').addEventListener('change', function() { document.getElementById('file-chosen').textContent = this.files[0]?.name || 'No file chosen'; });
+        document.getElementById('doc-file-upload').addEventListener('change', function() { document.getElementById('doc-file-chosen').textContent = this.files[0]?.name || 'No file chosen'; });
+        document.getElementById('doc-library-person-filter').addEventListener('change', (e) => { state.docFilter.person = e.target.value.split('-')[1] || 'all'; renderDocuments(); });
+        document.getElementById('doc-library-category-filter').addEventListener('change', (e) => { state.docFilter.category = e.target.value; renderDocuments(); });
+        el.generateLoadDetailsBtn.addEventListener('click', async (e) => { const pickup = document.getElementById('pickup-location').value; const delivery = document.getElementById('delivery-location').value; if (!pickup || !delivery) return showToast("Please enter pickup and delivery locations first.", "error"); const prompt = `For a truck load from ${pickup} to ${delivery}, provide a brief summary including estimated miles, general route advice, and any potential considerations like major cities, mountains, or weather patterns. Format it as a simple, concise note for a load description.`; const result = await callGemini(prompt, e.target); document.getElementById('load-description').value = result; });
+        
+        async function handleGenerateAiReport(operatorId, button) {
+            const operator = state.operators.find(op => op.id === operatorId);
+            const startDate = document.getElementById('report-start-date').value;
+            const endDate = document.getElementById('report-end-date').value;
+            if (!operator || !startDate || !endDate) return showToast("Please select a valid date range.", "error");
+            
+            const trips = state.trips.filter(t => t.assignedDriverId === operatorId && t.assignedDriverType === 'operator' && t.status === 'Completed' && t.completionDate?.toDate() >= new Date(startDate) && t.completionDate?.toDate() <= new Date(endDate));
+            const expensesSnapshot = await getDocs(query(collection(db,`artifacts/${appId}/public/data/operators/${operatorId}/expenses`), where('date', '>=', startDate), where('date', '<=', endDate)));
+            const expenses = expensesSnapshot.docs.map(d => d.data());
+            
+            const prompt = `Generate a financial summary for an owner operator named ${operator.name} from ${startDate} to ${endDate}.
+            Here is the data in JSON format:
+            Trips: ${JSON.stringify(trips.map(t => ({route: `${t.pickupLocation} to ${t.deliveryLocation}`, revenue: t.loadAmount, dispatch_fee_percent: (t.dispatchFee || operator.defaultDispatchFee || 12)})))}
+            Expenses: ${JSON.stringify(expenses.map(e => ({category: e.category, amount: e.amount})))}
+            
+            Analyze this data and provide a report. The report should include:
+            1. Total Gross Revenue from all loads.
+            2. Total Dispatch Fees paid.
+            3. A breakdown of expenses by category and a total expense amount.
+            4. The final Net Profit (Revenue - Dispatch Fees - Expenses).
+            5. A short, insightful summary of their financial performance for the period, perhaps noting the largest expense category or profitability.
+            Format the output clearly with headings.`;
+
+            document.getElementById('ai-report-title').textContent = `AI Report for ${operator.name}`;
+            document.getElementById('ai-report-content').innerHTML = `<i class="fas fa-spinner fa-spin text-2xl"></i> Generating...`;
+            openModal(el.modals.aiReport);
+            const result = await callGemini(prompt, button);
+            document.getElementById('ai-report-content').textContent = result;
+        }
+
+        // --- PAGE LOAD ---
+        function updateLiveTime() { el.liveDateTime.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        
+        async function initializeAppLogic() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                storage = getStorage(app);
+                if (GEMINI_API_KEY && GEMINI_API_KEY !== "YOUR_GEMINI_API_KEY_HERE") {
+                    genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+                    geminiModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+                    callGemini("Tell me a fun, short, interesting fact about the trucking or logistics industry.").then(fact => {
+                        if(fact && !fact.includes("error")) { el.funFact.innerHTML = `✨ ${fact}`; el.funFact.classList.remove('hidden'); }
+                    });
+                } else {
+                    console.warn("Gemini API Key not provided. AI features will be disabled.");
+                }
+            } catch (e) {
+                console.error("Firebase init error:", e);
+                document.body.innerHTML = `<div class="text-center text-red-500 p-10 bg-white rounded-lg">Error connecting to services. Please refresh.</div>`;
+                return;
+            }
+
+            updateLiveTime();
+            setInterval(updateLiveTime, 60000);
+            
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    userId = user.uid;
+                    el.authContainer.style.display = 'none';
+                    el.appContainer.style.display = 'block';
+                    el.userEmail.textContent = user.email;
+                    el.userInfo.style.display = 'flex';
+                    initializeAppListeners();
+                    const today = new Date(), sevenDaysAgo = new Date();
+                    sevenDaysAgo.setDate(today.getDate() - 6);
+                    el.payrollStartDateInput.value = sevenDaysAgo.toISOString().split('T')[0];
+                    el.payrollEndDateInput.value = today.toISOString().split('T')[0];
+                } else {
+                    userId = null;
+                    el.authContainer.style.display = 'flex';
+                    el.appContainer.style.display = 'none';
+                    el.userInfo.style.display = 'none';
+                    cleanupListenersAndState();
+                    switchAuthView('login-view');
+                }
+            });
+        }
+        
+        initializeAppLogic();
+    </script>
+</body>
+</html>
